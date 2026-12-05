@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Minus, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Minus, Plus, Share2, Trash2 } from 'lucide-react';
 import { useRecipeAvailability } from '../hooks/useRecipes';
 import { useDeleteRecipe } from '../hooks/useRecipes';
 import { MEAL_TYPE_LABELS } from '../types';
 import { cn, formatQuantity } from '../lib/cn';
+import { formatRecipeText, shareText } from '../lib/recipe-share';
 
 interface Props {
   id: string;
@@ -19,6 +20,7 @@ export function RecipeDetail({ id, onClose }: Props) {
   const { data, isLoading } = useRecipeAvailability(id);
   const del = useDeleteRecipe();
   const [servings, setServings] = useState<number | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
   if (isLoading || !data) {
     return <div className="py-12 text-center text-ink-500">Ladataan…</div>;
@@ -32,6 +34,14 @@ export function RecipeDetail({ id, onClose }: Props) {
   const tracked = ingredients.filter((i) => tracksStock(i.ingredient?.tier));
   const missing = tracked.filter((i) => !i.sufficient);
 
+  const onShare = async () => {
+    const result = await shareText(recipe.name, formatRecipeText(recipe, ingredients, target));
+    const note =
+      result === 'copied' ? 'Kopioitu leikepöydälle' : result === 'failed' ? 'Jakaminen ei onnistunut' : null;
+    setShareNote(note);
+    if (note) setTimeout(() => setShareNote(null), 2500);
+  };
+
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-3">
@@ -44,7 +54,20 @@ export function RecipeDetail({ id, onClose }: Props) {
             <p className="text-ink-500 mt-1 text-sm">{recipe.description}</p>
           )}
         </div>
+        <button
+          onClick={onShare}
+          aria-label="Jaa resepti"
+          className="btn-ghost shrink-0 text-forest-700"
+        >
+          {shareNote === 'Kopioitu leikepöydälle' ? (
+            <Check className="w-4 h-4" />
+          ) : (
+            <Share2 className="w-4 h-4" />
+          )}
+          Jaa
+        </button>
       </header>
+      {shareNote && <p className="text-xs text-forest-600 -mt-3 text-right">{shareNote}</p>}
 
       <div className="flex gap-3 text-sm items-stretch">
         <div className="card !shadow-none px-3 py-2 flex-1">
