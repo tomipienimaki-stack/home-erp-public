@@ -9,6 +9,7 @@ import {
 import { useIngredients } from '../hooks/useIngredients';
 import { Modal } from '../components/Modal';
 import { ShoppingDaySettings } from '../components/ShoppingDaySettings';
+import { HouseholdSettings } from '../components/HouseholdSettings';
 import {
   CATEGORY_LABELS,
   PANTRY_CATEGORIES,
@@ -34,6 +35,7 @@ export default function PreferencesView() {
   return (
     <div className="space-y-6">
       <ShoppingDaySettings />
+      <HouseholdSettings />
 
       <section className="card relative overflow-hidden">
         <div

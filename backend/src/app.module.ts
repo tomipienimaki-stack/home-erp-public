@@ -15,6 +15,7 @@ import { FreezerModule } from './freezer/freezer.module';
 import { SettingsModule } from './settings/settings.module';
 import { CronModule } from './cron/cron.module';
 import { SetupModule } from './setup/setup.module';
+import { HouseholdModule } from './household/household.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { SetupModule } from './setup/setup.module';
     SettingsModule,
     CronModule,
     SetupModule,
+    HouseholdModule,
   ],
 })
 export class AppModule {}

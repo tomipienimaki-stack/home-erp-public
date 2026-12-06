@@ -12,6 +12,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
 import { SINGLE_USER_ID, SUPABASE_CLIENT } from '../supabase/supabase.module';
 import { IS_PUBLIC } from './public.decorator';
+import { isHouseholdMember, REQUEST_USER_KEY, RequestUser } from './household-member';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -33,23 +34,33 @@ export class AuthGuard implements CanActivate {
   }
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    if (this.disabled) return true;
+    const req = ctx.switchToHttp().getRequest() ?? {};
+    const setUser = (u: RequestUser) => {
+      req[REQUEST_USER_KEY] = u;
+      return true;
+    };
+    if (this.disabled) return setUser({ id: this.singleUserId, email: null });
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
       ctx.getHandler(),
       ctx.getClass(),
     ]);
     if (isPublic) return true;
 
-    const headers = ctx.switchToHttp().getRequest().headers ?? {};
+    const headers = req.headers ?? {};
 
     const apiKey = headers['x-api-key'];
-    if (this.apiToken && typeof apiKey === 'string' && this.matchesToken(apiKey)) return true;
+    if (this.apiToken && typeof apiKey === 'string' && this.matchesToken(apiKey)) {
+      return setUser({ id: this.singleUserId, email: null, viaApiKey: true });
+    }
 
     const auth = headers['authorization'];
     if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
       const jwt = auth.slice('Bearer '.length).trim();
       const { data, error } = await this.supabase.auth.getUser(jwt);
-      if (!error && data?.user?.id === this.singleUserId) return true;
+      // Omistaja tai kotitalouden jäsen; kaikki käyttävät omistajan dataa.
+      if (!error && isHouseholdMember(data?.user, this.singleUserId)) {
+        return setUser({ id: data.user!.id, email: data.user!.email ?? null });
+      }
     }
 
     throw new UnauthorizedException();

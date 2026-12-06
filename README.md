@@ -87,7 +87,7 @@ Sovellus lukee myös Vercelin Supabase-integraation nimet (`NEXT_PUBLIC_SUPABASE
 
 ## Tietoturva
 
-- Rajapinta palvelee vain omistajaa (Supabase-tunnus, jonka tunniste on `SINGLE_USER_ID` tai oletustunniste) ja MCP-palvelinta (`HOME_ERP_API_TOKEN`).
+- Rajapinta palvelee vain kotitaloutta ja MCP-palvelinta (`HOME_ERP_API_TOKEN`). Kotitalouteen kuuluvat omistaja (Supabase-tunnus, jonka tunniste on `SINGLE_USER_ID` tai oletustunniste) ja jäsenet, jotka omistaja lisää Asetukset-sivulla. Kaikki jäsenet käyttävät samaa kauppalistaa, varastoa, reseptejä ja ateriasuunnitelmaa omilla tunnuksillaan.
 - Tunnuksen luonti on auki vain siihen asti, kun omistaja on luotu. Luo tunnus heti asennuksen jälkeen.
 - Supabase sallii oletuksena uusien käyttäjien rekisteröitymisen julkisella avaimella. Sellainen käyttäjä ei näe sinun tietojasi eikä pääse rajapintaan, mutta voit halutessasi estää rekisteröitymisen kokonaan: Supabasessa **Authentication → Sign In / Providers → Allow new users to sign up** pois.
 

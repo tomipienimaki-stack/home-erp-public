@@ -17,10 +17,14 @@ function makeCtx(headers: Record<string, string> = {}, isPublic = false) {
   } as unknown as ExecutionContext;
 }
 
-function makeGuard(env: Record<string, string> = {}, userFromToken?: string | null) {
+function makeGuard(
+  env: Record<string, string> = {},
+  userFromToken?: string | null,
+  appMetadata: Record<string, unknown> = {},
+) {
   const getUser = jest.fn(async () =>
     userFromToken
-      ? { data: { user: { id: userFromToken } }, error: null }
+      ? { data: { user: { id: userFromToken, email: 'x@y.fi', app_metadata: appMetadata } }, error: null }
       : { data: { user: null }, error: new Error('invalid') },
   );
   const supabase = { auth: { getUser } } as any;
@@ -60,6 +64,38 @@ describe('AuthGuard', () => {
       const { guard } = makeGuard({}, null);
       await expect(
         guard.canActivate(makeCtx({ authorization: 'Bearer bad.jwt' })),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
+  describe('kotitalous: jäsenet käyttävät omistajan dataa', () => {
+    it('hyväksyy jäsenen, jonka app_metadata osoittaa omistajaan, ja liittää käyttäjän pyyntöön', async () => {
+      const { guard } = makeGuard({}, 'member-1', { home_erp_household: USER_ID });
+      const req: any = { headers: { authorization: 'Bearer member.jwt' } };
+      const ctx = {
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+        switchToHttp: () => ({ getRequest: () => req }),
+      } as unknown as ExecutionContext;
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(req.homeErpUser).toEqual({ id: 'member-1', email: 'x@y.fi' });
+    });
+
+    it('hylkää toisen kotitalouden jäsenen', async () => {
+      const { guard } = makeGuard({}, 'member-2', { home_erp_household: 'other-owner' });
+      await expect(
+        guard.canActivate(makeCtx({ authorization: 'Bearer other.jwt' })),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('ei hyväksy käyttäjän itse muokattavaa user_metadataa', async () => {
+      const getUser = jest.fn(async () => ({
+        data: { user: { id: 'sneaky', user_metadata: { home_erp_household: USER_ID }, app_metadata: {} } },
+        error: null,
+      }));
+      const guard = new AuthGuard(new Reflector(), { auth: { getUser } } as any, USER_ID, { get: () => undefined } as any);
+      await expect(
+        guard.canActivate(makeCtx({ authorization: 'Bearer s.jwt' })),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
   });

@@ -300,3 +300,40 @@ export const SettingsAPI = {
   update: (body: { shopping_weekdays: number[] }) =>
     http<SettingsSummary>('/settings', { method: 'PATCH', json: body }),
 };
+
+// ============================================================
+// Household (kotitalous)
+// ============================================================
+export interface HouseholdMember {
+  id: string;
+  email: string | null;
+  role: 'omistaja' | 'jasen';
+  created_at: string | null;
+  last_sign_in_at: string | null;
+}
+
+export interface HouseholdSummary {
+  me: { id: string; email: string | null; isOwner: boolean };
+  members: HouseholdMember[];
+}
+
+export const HouseholdAPI = {
+  get: () => http<HouseholdSummary>('/household'),
+  addMember: (body: { email: string; password: string }) =>
+    http<HouseholdMember>('/household/members', { method: 'POST', json: body }),
+  removeMember: (id: string) => http<void>(`/household/members/${id}`, { method: 'DELETE' }),
+};
+
+/** Poimii palvelimen virheviestin muodosta "HTTP 409: {\"message\":...}". */
+export function apiErrorMessage(e: unknown, fallback: string): string {
+  const raw = e instanceof Error ? e.message : '';
+  const json = raw.replace(/^HTTP \d+:\s*/, '');
+  try {
+    const parsed = JSON.parse(json);
+    const msg = Array.isArray(parsed?.message) ? parsed.message.join(', ') : parsed?.message;
+    if (typeof msg === 'string' && msg) return msg;
+  } catch {
+    // ei JSONia
+  }
+  return fallback;
+}
