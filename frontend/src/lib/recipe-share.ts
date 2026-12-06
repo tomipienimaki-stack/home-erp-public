@@ -1,9 +1,11 @@
 import { formatQuantity } from './cn';
+import { MEAL_TYPE_LABELS, type MealType } from '../types';
 
 export interface ShareableRecipe {
   name: string;
   description?: string | null;
   servings?: number | null;
+  meal_type?: MealType | null;
   prep_time_min?: number | null;
   cook_time_min?: number | null;
   instructions?: string | null;
@@ -33,7 +35,9 @@ export function formatRecipeText(
   lines.push(`*${recipe.name.trim()}*`);
   if (recipe.description?.trim()) lines.push(`_${recipe.description.trim()}_`);
 
-  const meta = [target === 1 ? '1 annos' : `${target} annosta`];
+  const meta: string[] = [];
+  if (recipe.meal_type && MEAL_TYPE_LABELS[recipe.meal_type]) meta.push(MEAL_TYPE_LABELS[recipe.meal_type]);
+  meta.push(target === 1 ? '1 annos' : `${target} annosta`);
   if (recipe.prep_time_min) meta.push(`esivalmistelu ${recipe.prep_time_min} min`);
   if (recipe.cook_time_min) meta.push(`kypsennys ${recipe.cook_time_min} min`);
   lines.push('', meta.join(' · '));

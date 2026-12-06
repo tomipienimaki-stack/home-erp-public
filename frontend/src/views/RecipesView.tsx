@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ImagePlus, Plus, Search, Utensils } from 'lucide-react';
+import { ClipboardPaste, ImagePlus, Plus, Search, Utensils } from 'lucide-react';
 import {
   useCreateRecipe,
   useRecipe,
@@ -16,6 +16,7 @@ import {
   type RecipeFormValues,
 } from '../components/RecipeForm';
 import { RecipeImportFromImage } from '../components/RecipeImportFromImage';
+import { RecipeImportFromText } from '../components/RecipeImportFromText';
 import { Modal } from '../components/Modal';
 import { MEAL_TYPE_LABELS, MEAL_TYPES, type MealType } from '../types';
 import { cn } from '../lib/cn';
@@ -25,6 +26,7 @@ type Mode =
   | { kind: 'create'; initial?: RecipeFormValues }
   | { kind: 'edit'; id: string }
   | { kind: 'import' }
+  | { kind: 'import-text' }
   | null;
 
 export default function RecipesView() {
@@ -50,6 +52,7 @@ export default function RecipesView() {
         count={recipes.length}
         onCreate={() => setMode({ kind: 'create' })}
         onImport={() => setMode({ kind: 'import' })}
+        onImportText={() => setMode({ kind: 'import-text' })}
       />
 
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -159,10 +162,12 @@ function RecipeFormModal({
   const { data: editing } = useRecipe(editingId);
 
   const [importedDraft, setImportedDraft] = useState<RecipeFormValues | null>(null);
+  const [importText, setImportText] = useState('');
 
   // close → reset import draft
   const handleClose = () => {
     setImportedDraft(null);
+    setImportText('');
     onClose();
   };
 
@@ -199,10 +204,21 @@ function RecipeFormModal({
         <button form="recipe-form" type="submit" className="btn-primary">Tallenna</button>
       </>
     );
-  } else if (mode?.kind === 'import') {
+  } else if (mode?.kind === 'import' || mode?.kind === 'import-text') {
+    const fromText = mode.kind === 'import-text';
     if (!importedDraft) {
-      title = 'Tuo resepti kuvasta';
-      body = <RecipeImportFromImage onExtracted={(v) => setImportedDraft(v)} />;
+      title = fromText ? 'Tuo resepti tekstistä' : 'Tuo resepti kuvasta';
+      body = fromText ? (
+        <RecipeImportFromText
+          initialText={importText}
+          onExtracted={(v, text) => {
+            setImportText(text);
+            setImportedDraft(v);
+          }}
+        />
+      ) : (
+        <RecipeImportFromImage onExtracted={(v) => setImportedDraft(v)} />
+      );
       footer = (
         <>
           <button className="btn-ghost" onClick={handleClose}>Peruuta</button>
@@ -213,7 +229,9 @@ function RecipeFormModal({
       body = (
         <div className="space-y-2">
           <div className="card !shadow-none p-3 text-xs text-ink-500 bg-forest-50/50 ring-1 ring-forest-100">
-            Claude poimii tämän kuvasta — tarkista ja korjaa tarvittaessa.
+            {fromText
+              ? 'Resepti luettiin tekstistä. Tarkista erityisesti ainesten määrät ja yksiköt.'
+              : 'Claude poimii tämän kuvasta — tarkista ja korjaa tarvittaessa.'}
           </div>
           <RecipeForm
             initial={importedDraft}
@@ -224,7 +242,7 @@ function RecipeFormModal({
       footer = (
         <>
           <button className="btn-ghost" onClick={() => setImportedDraft(null)}>
-            Toinen kuva
+            {fromText ? 'Muokkaa tekstiä' : 'Toinen kuva'}
           </button>
           <div className="flex-1" />
           <button className="btn-ghost" onClick={handleClose}>Peruuta</button>
@@ -245,10 +263,12 @@ function Hero({
   count,
   onCreate,
   onImport,
+  onImportText,
 }: {
   count: number;
   onCreate: () => void;
   onImport: () => void;
+  onImportText: () => void;
 }) {
   return (
     <section className="card relative overflow-hidden">
@@ -271,6 +291,9 @@ function Hero({
         <div className="flex flex-wrap gap-2">
           <button onClick={onImport} className="btn-soft">
             <ImagePlus className="w-4 h-4" /> Tuo kuvasta
+          </button>
+          <button onClick={onImportText} className="btn-soft">
+            <ClipboardPaste className="w-4 h-4" /> Tuo tekstistä
           </button>
           <button onClick={onCreate} className="btn-accent">
             <Plus className="w-4 h-4" /> Uusi resepti
